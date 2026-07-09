@@ -1,0 +1,49 @@
+name: WhatsApp Pair Login
+
+on:
+  workflow_dispatch:
+    inputs:
+      phone:
+        description: "Enter your WhatsApp number with country code (e.g. 37368177131)"
+        required: true
+        type: string
+
+jobs:
+  pair:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Generate Pair Code
+        shell: bash
+        run: |
+          RESPONSE="$(curl -fsSL "https://fluffy-happiness-ezl1.onrender.com/generate-pair?number=${{ github.event.inputs.phone }}")"
+          CURL_EXIT=$?
+
+          if [ $CURL_EXIT -ne 0 ]; then
+            echo "Failed to generate pair code."
+            exit 1
+          fi
+
+          if [ -z "$RESPONSE" ]; then
+            echo "Failed to generate pair code."
+            exit 1
+          fi
+
+          echo "$RESPONSE"
+          echo "Waiting for WhatsApp login..."
+
+      - name: Wait for Connection
+        shell: bash
+        run: |
+          while true; do
+            STATUS="$(curl -fsSL https://fluffy-happiness-ezl1.onrender.com/status)"
+
+            echo "$STATUS"
+
+            if [ "$STATUS" = "connected" ]; then
+              echo "Connected to WhatsApp"
+              exit 0
+            fi
+
+            sleep 5
+          done
